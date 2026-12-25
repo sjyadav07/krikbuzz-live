@@ -24,6 +24,10 @@ import {
   postChatMessage,
   deleteChatMessage
 } from '../services/chatService.js';
+import {
+  askTheMatch,
+  getMatchSummaries
+} from '../services/aiService.js';
 import { getWsStats } from '../services/wsHub.js';
 
 const router = Router();
@@ -62,6 +66,14 @@ const chatBodySchema = z.object({
 
 const leaderboardQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(50)
+});
+
+const askBodySchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(2, 'Question must be at least 2 characters')
+    .max(300, 'Question cannot exceed 300 characters')
 });
 
 router.get('/', async (_req, res, next) => {
@@ -294,5 +306,34 @@ router.delete(
     }
   }
 );
+
+// Grounded "Ask the Match" (Step 4: auth required, verified MongoDB context only)
+router.post(
+  '/:id/ask',
+  requireAuth,
+  validateBody(askBodySchema),
+  async (req, res, next) => {
+    try {
+      const result = await askTheMatch({
+        matchId: req.params.id,
+        question: req.body.question
+      });
+
+      return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// AI innings summaries (3 grounded highlights per completed innings)
+router.get('/:id/summary', async (req, res, next) => {
+  try {
+    const result = await getMatchSummaries(req.params.id);
+    return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 export default router;

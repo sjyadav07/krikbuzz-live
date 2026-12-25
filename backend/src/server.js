@@ -15,6 +15,13 @@ import {
   stopAllSimulators
 } from './services/matchSimulator.js';
 import { scoreOverPredictions } from './services/predictionService.js';
+import { registerAiModerator } from './services/moderationService.js';
+import {
+  handleBallCommentaryHook,
+  moderateWithGroq,
+  generateInningsSummary
+} from './services/aiService.js';
+import { isGroqConfigured, getGroqModel } from './services/groqService.js';
 
 let server;
 let isShuttingDown = false;
@@ -29,15 +36,19 @@ async function start() {
   server = http.createServer(app);
   attachWebSocketServer(server);
 
+  registerAiModerator(moderateWithGroq);
   registerSimulatorHooks({
-    onOverComplete: scoreOverPredictions
+    onBall: handleBallCommentaryHook,
+    onOverComplete: scoreOverPredictions,
+    onInningsComplete: generateInningsSummary
   });
 
   await startAllActiveSimulators();
 
   server.listen(env.PORT, () => {
+    const aiMode = isGroqConfigured() ? `groq:${getGroqModel()}` : 'fallback';
     console.log(
-      `[server] Krikbuzz Live API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, pubsub: ${pubsubStatus.mode})`
+      `[server] Krikbuzz Live API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, pubsub: ${pubsubStatus.mode}, ai: ${aiMode})`
     );
   });
 }
