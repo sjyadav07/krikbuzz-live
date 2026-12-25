@@ -70,5 +70,9 @@ export function errorHandler(err, _req, res, _next) {
     payload.stack = err.stack;
   }
 
+  if (err.retryAfterSeconds) {
+    res.set('Retry-After', String(err.retryAfterSeconds));
+  }
+
   res.status(statusCode).json(payload);
 }

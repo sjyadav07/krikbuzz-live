@@ -10,9 +10,11 @@ import {
   closeWsHub
 } from './services/wsHub.js';
 import {
+  registerSimulatorHooks,
   startAllActiveSimulators,
   stopAllSimulators
 } from './services/matchSimulator.js';
+import { scoreOverPredictions } from './services/predictionService.js';
 
 let server;
 let isShuttingDown = false;
@@ -26,6 +28,10 @@ async function start() {
   const app = createApp();
   server = http.createServer(app);
   attachWebSocketServer(server);
+
+  registerSimulatorHooks({
+    onOverComplete: scoreOverPredictions
+  });
 
   await startAllActiveSimulators();
 

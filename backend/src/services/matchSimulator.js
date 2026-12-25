@@ -1,4 +1,4 @@
-import { Match, Ball } from '../models/index.js';
+import { Match, Ball, Prediction } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import {
   computeScoreboard,
@@ -534,7 +534,10 @@ export function resetMatchSimulator(matchId, { hardReset = false } = {}) {
 
     let updated;
     if (hardReset) {
-      await Ball.deleteMany({ matchId });
+      await Promise.all([
+        Ball.deleteMany({ matchId }),
+        Prediction.deleteMany({ matchId })
+      ]);
       updated = await Match.findOneAndUpdate(
         { matchId },
         {
