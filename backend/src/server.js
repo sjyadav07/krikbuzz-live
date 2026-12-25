@@ -3,6 +3,16 @@ import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { ensureDemoMatch } from './scripts/seed.js';
+import { initPubSub, closePubSub } from './services/pubsub.js';
+import {
+  attachWebSocketServer,
+  deliverLocalMatchEvent,
+  closeWsHub
+} from './services/wsHub.js';
+import {
+  startAllActiveSimulators,
+  stopAllSimulators
+} from './services/matchSimulator.js';
 
 let server;
 let isShuttingDown = false;
@@ -11,12 +21,17 @@ async function start() {
   await connectDB(env.MONGO_URI);
   await ensureDemoMatch();
 
+  const pubsubStatus = await initPubSub(deliverLocalMatchEvent);
+
   const app = createApp();
   server = http.createServer(app);
+  attachWebSocketServer(server);
+
+  await startAllActiveSimulators();
 
   server.listen(env.PORT, () => {
     console.log(
-      `[server] Krikbuzz Live API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`
+      `[server] Krikbuzz Live API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, pubsub: ${pubsubStatus.mode})`
     );
   });
 }
@@ -33,12 +48,17 @@ async function shutdown(signal) {
   forceExitTimer.unref();
 
   try {
+    stopAllSimulators();
+    await closeWsHub();
+    await closePubSub();
+
     if (server) {
       await new Promise((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });
       console.log('[server] HTTP server closed');
     }
+
     await disconnectDB();
     clearTimeout(forceExitTimer);
     process.exit(0);
