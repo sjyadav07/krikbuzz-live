@@ -13,6 +13,7 @@ function formatTime(iso) {
 export function ChatPanel({
   matchId,
   messages,
+  exitingIds,
   user,
   token,
   onRequireAuth,
@@ -21,7 +22,7 @@ export function ChatPanel({
 }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [errorBanner, setErrorBanner] = useState(null); // { type: 'moderation'|'ratelimit'|'error', message }
+  const [errorBanner, setErrorBanner] = useState(null);
   const [cooldown, setCooldown] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
   const listEndRef = useRef(null);
@@ -85,8 +86,8 @@ export function ChatPanel({
       onMessageDeleted?.(messageId);
       onToast?.({
         type: 'info',
-        title: 'Message Removed',
-        message: 'Message deleted by admin.'
+        title: 'Message Deleted',
+        message: 'Removed for everyone in the chat.'
       });
     } catch (err) {
       onToast?.({
@@ -102,57 +103,114 @@ export function ChatPanel({
   const isAdmin = user?.role === 'admin';
 
   return (
-    <section className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#0e1726]">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <section className="kb-card flex h-[540px] flex-col overflow-hidden rounded-2xl">
+      <div
+        className="flex items-center justify-between border-b px-4 py-3"
+        style={{
+          backgroundColor: 'var(--kb-surface-elevated)',
+          borderColor: 'var(--kb-border)'
+        }}
+      >
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-bold text-white">Live Fan Chat</h2>
+          <MessageSquare className="h-4 w-4" style={{ color: 'var(--kb-brand)' }} />
+          <h2 className="text-sm font-bold" style={{ color: 'var(--kb-ink)' }}>
+            Live Fan Chat
+          </h2>
         </div>
-        <span className="text-[11px] text-slate-400">AI Moderated • 5 msgs / 10s</span>
+        <span className="text-[11px] font-medium" style={{ color: 'var(--kb-ink-muted)' }}>
+          AI Moderated • 5 / 10s
+        </span>
       </div>
 
-      {/* Messages area */}
+      {/* Messages */}
       <div className="custom-scroll flex-1 space-y-2.5 overflow-y-auto px-3 py-3 sm:px-4">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="text-sm font-medium text-slate-300">No messages yet</p>
-            <p className="mt-1 text-xs text-slate-500">Cheer your team and start the chat!</p>
+            <p className="text-sm font-semibold" style={{ color: 'var(--kb-ink-secondary)' }}>
+              No messages yet
+            </p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--kb-ink-muted)' }}>
+              Cheer your team and start the conversation.
+            </p>
           </div>
         ) : (
           messages.map((msg) => {
-            const isMine = user && String(user.id) === String(msg.userId);
+            const isMine = Boolean(user && String(user.id) === String(msg.userId));
+            const canDelete = Boolean(user && (isAdmin || isMine));
+            const isExiting = exitingIds?.has(msg.id);
+
             return (
               <div
                 key={msg.id}
-                className={`group flex items-start gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}
+                className={`group flex items-start gap-1.5 ${
+                  isMine ? 'justify-end' : 'justify-start'
+                } ${isExiting ? 'animate-msg-out' : 'animate-msg-in'}`}
               >
+                {canDelete && isMine && (
+                  <button
+                    type="button"
+                    disabled={deletingId === msg.id}
+                    onClick={() => handleDelete(msg.id)}
+                    aria-label="Delete your message"
+                    title="Delete message"
+                    className="mt-1.5 rounded-lg p-1.5 opacity-60 transition-opacity hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                    style={{ color: 'var(--kb-wicket)' }}
+                  >
+                    {deletingId === msg.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                  className="max-w-[82%] rounded-2xl border px-3.5 py-2 text-xs leading-relaxed"
+                  style={
                     isMine
-                      ? 'bg-emerald-600/25 border border-emerald-500/30 text-emerald-50'
-                      : 'bg-slate-800/80 border border-slate-700/60 text-slate-100'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--kb-brand-soft)',
+                          borderColor: 'var(--kb-brand-border)',
+                          color: 'var(--kb-ink)'
+                        }
+                      : {
+                          backgroundColor: 'var(--kb-surface-elevated)',
+                          borderColor: 'var(--kb-border)',
+                          color: 'var(--kb-ink)'
+                        }
+                  }
                 >
                   <div className="mb-0.5 flex items-center gap-1.5 text-[10px]">
-                    <span className="font-bold text-slate-200">{msg.userName}</span>
+                    <span className="font-bold" style={{ color: 'var(--kb-ink)' }}>
+                      {isMine ? 'You' : msg.userName}
+                    </span>
                     {msg.userRole === 'admin' && (
-                      <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold uppercase text-amber-300">
+                      <span
+                        className="rounded px-1 py-0.5 text-[9px] font-bold uppercase"
+                        style={{
+                          backgroundColor: 'var(--kb-six-soft)',
+                          color: 'var(--kb-six)'
+                        }}
+                      >
                         Admin
                       </span>
                     )}
-                    <span className="text-slate-500">{formatTime(msg.createdAt)}</span>
+                    <span style={{ color: 'var(--kb-ink-muted)' }}>{formatTime(msg.createdAt)}</span>
                   </div>
-                  <p className="break-words">{msg.text}</p>
+                  <p className="break-words" style={{ color: 'var(--kb-ink-secondary)' }}>
+                    {msg.text}
+                  </p>
                 </div>
 
-                {isAdmin && (
+                {canDelete && !isMine && (
                   <button
                     type="button"
                     disabled={deletingId === msg.id}
                     onClick={() => handleDelete(msg.id)}
                     aria-label="Delete message"
                     title="Delete message (Admin)"
-                    className="mt-1 rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-300"
+                    className="mt-1.5 rounded-lg p-1.5 opacity-60 transition-opacity hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                    style={{ color: 'var(--kb-wicket)' }}
                   >
                     {deletingId === msg.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -172,13 +230,20 @@ export function ChatPanel({
       {errorBanner && (
         <div
           role="alert"
-          className={`mx-3 mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
-            errorBanner.type === 'moderation'
-              ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
-              : errorBanner.type === 'ratelimit'
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                : 'border-slate-700 bg-slate-800 text-slate-200'
-          }`}
+          className="animate-feed-in mx-3 mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium"
+          style={
+            errorBanner.type === 'ratelimit'
+              ? {
+                  backgroundColor: 'var(--kb-six-soft)',
+                  borderColor: 'var(--kb-six-border)',
+                  color: 'var(--kb-six)'
+                }
+              : {
+                  backgroundColor: 'var(--kb-wicket-soft)',
+                  borderColor: 'var(--kb-wicket-border)',
+                  color: 'var(--kb-wicket)'
+                }
+          }
         >
           {errorBanner.type === 'ratelimit' ? (
             <Clock className="h-4 w-4 shrink-0" />
@@ -189,8 +254,15 @@ export function ChatPanel({
         </div>
       )}
 
-      {/* Input form */}
-      <form onSubmit={handleSend} className="border-t border-slate-800 bg-slate-900/50 p-3">
+      {/* Composer */}
+      <form
+        onSubmit={handleSend}
+        className="border-t p-3"
+        style={{
+          backgroundColor: 'var(--kb-surface-elevated)',
+          borderColor: 'var(--kb-border)'
+        }}
+      >
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -201,17 +273,23 @@ export function ChatPanel({
               user
                 ? cooldown > 0
                   ? `Wait ${cooldown}s before sending again…`
-                  : 'Drop your match reaction…'
+                  : 'Write your match reaction…'
                 : 'Sign in to join fan chat…'
             }
             disabled={sending || cooldown > 0}
-            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60 sm:text-sm"
+            className="min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 text-xs transition-colors focus:outline-none disabled:opacity-60 sm:text-sm"
+            style={{
+              backgroundColor: 'var(--kb-surface)',
+              borderColor: 'var(--kb-border-strong)',
+              color: 'var(--kb-ink)'
+            }}
           />
           <button
             type="submit"
             disabled={sending || cooldown > 0 || (user && !text.trim())}
             aria-label="Send chat message"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+            style={{ backgroundColor: 'var(--kb-brand)' }}
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>

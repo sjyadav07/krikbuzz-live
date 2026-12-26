@@ -3,30 +3,48 @@ import { Sparkles, ListOrdered, BarChart3, Award } from 'lucide-react';
 
 function getOutcomeBadge(ball) {
   if (ball.isWicket) {
-    return { text: 'W', cls: 'bg-rose-500 text-white border-rose-400/50' };
+    return { text: 'W', style: { backgroundColor: 'var(--kb-wicket)', borderColor: 'var(--kb-wicket)', color: '#fff' } };
   }
   if (ball.isSix) {
-    return { text: '6', cls: 'bg-amber-500 text-slate-950 border-amber-300/60' };
+    return { text: '6', style: { backgroundColor: 'var(--kb-six)', borderColor: 'var(--kb-six)', color: '#fff' } };
   }
   if (ball.isFour) {
-    return { text: '4', cls: 'bg-emerald-500 text-slate-950 border-emerald-300/60' };
+    return { text: '4', style: { backgroundColor: 'var(--kb-four)', borderColor: 'var(--kb-four)', color: '#fff' } };
   }
   if (ball.extraType === 'wide') {
-    return { text: ball.totalRuns > 1 ? `${ball.totalRuns}Wd` : 'Wd', cls: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40' };
+    return {
+      text: ball.totalRuns > 1 ? `${ball.totalRuns}Wd` : 'Wd',
+      style: { backgroundColor: 'var(--kb-info-soft)', borderColor: 'var(--kb-info-border)', color: 'var(--kb-info)' }
+    };
   }
   if (ball.extraType === 'noball') {
-    return { text: ball.totalRuns > 1 ? `${ball.totalRuns}Nb` : 'Nb', cls: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40' };
+    return {
+      text: ball.totalRuns > 1 ? `${ball.totalRuns}Nb` : 'Nb',
+      style: { backgroundColor: 'var(--kb-info-soft)', borderColor: 'var(--kb-info-border)', color: 'var(--kb-info)' }
+    };
   }
   if (ball.extraType === 'bye') {
-    return { text: `${ball.totalRuns}B`, cls: 'bg-sky-500/20 text-sky-200 border-sky-400/30' };
+    return {
+      text: `${ball.totalRuns}B`,
+      style: { backgroundColor: 'var(--kb-info-soft)', borderColor: 'var(--kb-info-border)', color: 'var(--kb-info)' }
+    };
   }
   if (ball.extraType === 'legbye') {
-    return { text: `${ball.totalRuns}Lb`, cls: 'bg-sky-500/20 text-sky-200 border-sky-400/30' };
+    return {
+      text: `${ball.totalRuns}Lb`,
+      style: { backgroundColor: 'var(--kb-info-soft)', borderColor: 'var(--kb-info-border)', color: 'var(--kb-info)' }
+    };
   }
   if (ball.totalRuns === 0) {
-    return { text: '0', cls: 'bg-slate-800 text-slate-400 border-slate-700' };
+    return {
+      text: '0',
+      style: { backgroundColor: 'var(--kb-surface-muted)', borderColor: 'var(--kb-border)', color: 'var(--kb-ink-muted)' }
+    };
   }
-  return { text: String(ball.totalRuns), cls: 'bg-slate-700/80 text-white border-slate-600' };
+  return {
+    text: String(ball.totalRuns),
+    style: { backgroundColor: 'var(--kb-surface-elevated)', borderColor: 'var(--kb-border-strong)', color: 'var(--kb-ink)' }
+  };
 }
 
 export function CommentaryFeed({ balls, scoreboard, summaries }) {
@@ -42,31 +60,60 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
   const mergedSummaries =
     summaries?.length > 0 ? summaries : scoreboard?.inningsSummaries || [];
 
+  const subTabs = [
+    { id: 'feed', label: 'Commentary', icon: Sparkles },
+    { id: 'scorecard', label: 'Scorecard', icon: ListOrdered },
+    { id: 'overs', label: 'Overs', icon: BarChart3 }
+  ];
+
   return (
     <div className="space-y-4">
-      {/* AI Innings Summary card (3 highlights) */}
+      {/* AI Innings Summary cards */}
       {mergedSummaries.length > 0 && (
         <div className="space-y-2.5">
           {mergedSummaries.map((sum) => (
             <div
               key={`${sum.innings}-${sum.overs}`}
-              className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 to-[#0e1726] p-4"
+              className="kb-card animate-feed-in overflow-hidden rounded-2xl border"
+              style={{ borderColor: 'var(--kb-brand-border)' }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5"
+                style={{
+                  backgroundColor: 'var(--kb-brand-soft)',
+                  borderColor: 'var(--kb-brand-border)'
+                }}
+              >
                 <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4 text-emerald-400" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                    Innings {sum.innings} AI Summary — {sum.battingTeam} {sum.runs}/{sum.wickets} ({sum.overs})
+                  <Award className="h-4 w-4" style={{ color: 'var(--kb-brand)' }} />
+                  <h3
+                    className="text-xs font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--kb-brand-ink)' }}
+                  >
+                    Innings {sum.innings} Summary — {sum.battingTeam} {sum.runs}/{sum.wickets} ({sum.overs})
                   </h3>
                 </div>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+                <span
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase"
+                  style={{
+                    backgroundColor: 'var(--kb-surface)',
+                    borderColor: 'var(--kb-brand-border)',
+                    color: 'var(--kb-brand-ink)'
+                  }}
+                >
                   {sum.source === 'ai' ? 'Groq AI' : 'Grounded Stats'}
                 </span>
               </div>
-              <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-slate-200">
+              <ul className="space-y-2 p-4 text-xs leading-relaxed" style={{ color: 'var(--kb-ink-secondary)' }}>
                 {(sum.highlights || []).map((line, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="mt-1 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-bold text-emerald-300">
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span
+                      className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                      style={{
+                        backgroundColor: 'var(--kb-brand-soft)',
+                        color: 'var(--kb-brand-ink)'
+                      }}
+                    >
                       {idx + 1}
                     </span>
                     <span>{line}</span>
@@ -78,99 +125,119 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
         </div>
       )}
 
-      {/* Sub-view selector */}
+      {/* Sub-view switcher */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl border border-slate-800 bg-[#0e1726] p-1">
-          <button
-            type="button"
-            onClick={() => setView('feed')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              view === 'feed'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Commentary</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('scorecard')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              view === 'scorecard'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <ListOrdered className="h-3.5 w-3.5" />
-            <span>Scorecard</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('overs')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              view === 'overs'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            <span>Overs</span>
-          </button>
+        <div
+          className="inline-flex rounded-xl border p-1"
+          style={{
+            backgroundColor: 'var(--kb-surface)',
+            borderColor: 'var(--kb-border)'
+          }}
+        >
+          {subTabs.map((t) => {
+            const Icon = t.icon;
+            const active = view === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setView(t.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+                style={
+                  active
+                    ? { backgroundColor: 'var(--kb-brand)', color: '#ffffff' }
+                    : { color: 'var(--kb-ink-muted)' }
+                }
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <span className="text-[11px] text-slate-400 tabular-nums">
+        <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--kb-ink-muted)' }}>
           {displayBalls.length} ball{displayBalls.length === 1 ? '' : 's'}
         </span>
       </div>
 
-      {/* Commentary feed */}
+      {/* Ball-by-Ball Commentary */}
       {view === 'feed' && (
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0e1726]">
+        <div className="kb-card animate-tab-panel overflow-hidden rounded-2xl">
           {displayBalls.length === 0 ? (
             <div className="px-4 py-12 text-center">
-              <p className="text-sm font-medium text-slate-300">Waiting for the next delivery…</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="text-sm font-semibold" style={{ color: 'var(--kb-ink-secondary)' }}>
+                Waiting for the next delivery…
+              </p>
+              <p className="mt-1 text-xs" style={{ color: 'var(--kb-ink-muted)' }}>
                 Live ball-by-ball updates and AI commentary stream here automatically.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-800/80">
+            <ul>
               {displayBalls.slice(0, 60).map((ball, idx) => {
                 const badge = getOutcomeBadge(ball);
                 return (
                   <li
                     key={ball.seq}
-                    className={`flex items-start gap-3 px-3.5 py-3 sm:px-4 ${
-                      idx === 0 ? 'animate-ball-in bg-emerald-500/[0.04]' : ''
-                    } ${ball.isWicket ? 'bg-rose-500/[0.05]' : ''}`}
+                    className={`flex items-start gap-3 border-b px-3.5 py-3 transition-colors last:border-b-0 sm:px-4 ${
+                      idx === 0 ? 'animate-feed-in' : ''
+                    }`}
+                    style={{
+                      borderColor: 'var(--kb-border)',
+                      backgroundColor: ball.isWicket
+                        ? 'var(--kb-wicket-soft)'
+                        : idx === 0
+                          ? 'var(--kb-surface-elevated)'
+                          : 'transparent'
+                    }}
                   >
                     <div className="flex w-11 shrink-0 flex-col items-center gap-1 pt-0.5">
-                      <span className="text-[11px] font-bold text-slate-300 tabular-nums">
+                      <span
+                        className="text-[11px] font-bold tabular-nums"
+                        style={{ color: 'var(--kb-ink-secondary)' }}
+                      >
                         {ball.overDisplay}
                       </span>
                       <span
-                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 text-[11px] font-extrabold tabular-nums ${badge.cls}`}
+                        className="inline-flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 text-[11px] font-extrabold tabular-nums"
+                        style={badge.style}
                       >
                         {badge.text}
                       </span>
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
-                        <span className="font-semibold text-slate-200">{ball.bowler}</span>
-                        <span>to</span>
-                        <span className="font-semibold text-slate-200">{ball.striker}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="font-semibold" style={{ color: 'var(--kb-ink)' }}>
+                          {ball.bowler}
+                        </span>
+                        <span style={{ color: 'var(--kb-ink-muted)' }}>to</span>
+                        <span className="font-semibold" style={{ color: 'var(--kb-ink)' }}>
+                          {ball.striker}
+                        </span>
                         {ball.commentaryStatus === 'ai' && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
+                            style={{
+                              backgroundColor: 'var(--kb-brand-soft)',
+                              color: 'var(--kb-brand-ink)'
+                            }}
+                          >
                             <Sparkles className="h-2.5 w-2.5" /> AI
                           </span>
                         )}
-                        <span className="ml-auto text-[10px] text-slate-600 tabular-nums">
+                        <span
+                          className="ml-auto text-[10px] tabular-nums"
+                          style={{ color: 'var(--kb-ink-muted)' }}
+                        >
                           #{ball.seq}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-200 sm:text-[13px]">
+                      <p
+                        className="mt-1 text-xs leading-relaxed sm:text-[13px]"
+                        style={{ color: 'var(--kb-ink-secondary)' }}
+                      >
                         {ball.commentary || 'Updating commentary…'}
                       </p>
                     </div>
@@ -184,25 +251,36 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
 
       {/* Full Batting & Bowling Scorecard */}
       {view === 'scorecard' && (
-        <div className="space-y-4">
+        <div className="animate-tab-panel space-y-4">
           {inningsList.map((inn) => (
-            <div
-              key={inn.innings}
-              className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0e1726]"
-            >
-              <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/60 px-4 py-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+            <div key={inn.innings} className="kb-card overflow-hidden rounded-2xl">
+              <div
+                className="flex items-center justify-between border-b px-4 py-2.5"
+                style={{
+                  backgroundColor: 'var(--kb-surface-elevated)',
+                  borderColor: 'var(--kb-border)'
+                }}
+              >
+                <h3
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--kb-brand-ink)' }}
+                >
                   Innings {inn.innings} • {inn.battingTeam}
                 </h3>
-                <span className="text-xs font-bold text-white tabular-nums">
+                <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--kb-ink)' }}>
                   {inn.runs}/{inn.wickets} ({inn.overs})
                 </span>
               </div>
 
-              {/* Batters */}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[340px] text-left text-xs">
-                  <thead className="border-b border-slate-800/80 text-[10px] uppercase tracking-wider text-slate-400">
+                  <thead
+                    className="border-b text-[10px] uppercase tracking-wider"
+                    style={{
+                      borderColor: 'var(--kb-border)',
+                      color: 'var(--kb-ink-muted)'
+                    }}
+                  >
                     <tr>
                       <th className="px-4 py-2 font-semibold">Batter</th>
                       <th className="px-2 py-2 text-right font-semibold">R</th>
@@ -212,24 +290,28 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
                       <th className="px-4 py-2 text-right font-semibold">SR</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody>
                     {inn.batters?.length ? (
                       inn.batters.map((b) => (
-                        <tr key={b.name} className="hover:bg-slate-800/30">
-                          <td className="px-4 py-2">
-                            <p className="font-semibold text-slate-100">{b.name}</p>
-                            <p className="text-[10px] text-slate-400">{b.dismissal}</p>
+                        <tr
+                          key={b.name}
+                          className="border-b last:border-b-0"
+                          style={{ borderColor: 'var(--kb-border)' }}
+                        >
+                          <td className="px-4 py-2.5">
+                            <p className="font-semibold" style={{ color: 'var(--kb-ink)' }}>{b.name}</p>
+                            <p className="text-[10px]" style={{ color: 'var(--kb-ink-muted)' }}>{b.dismissal}</p>
                           </td>
-                          <td className="px-2 py-2 text-right font-bold text-white tabular-nums">{b.runs}</td>
-                          <td className="px-2 py-2 text-right text-slate-300 tabular-nums">{b.balls}</td>
-                          <td className="px-2 py-2 text-right text-slate-300 tabular-nums">{b.fours}</td>
-                          <td className="px-2 py-2 text-right text-slate-300 tabular-nums">{b.sixes}</td>
-                          <td className="px-4 py-2 text-right text-emerald-300 tabular-nums">{b.strikeRate}</td>
+                          <td className="px-2 py-2.5 text-right font-bold tabular-nums" style={{ color: 'var(--kb-ink)' }}>{b.runs}</td>
+                          <td className="px-2 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{b.balls}</td>
+                          <td className="px-2 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{b.fours}</td>
+                          <td className="px-2 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{b.sixes}</td>
+                          <td className="px-4 py-2.5 text-right font-medium tabular-nums" style={{ color: 'var(--kb-brand-ink)' }}>{b.strikeRate}</td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={6} className="px-4 py-4 text-center text-slate-500">
+                        <td colSpan={6} className="px-4 py-4 text-center" style={{ color: 'var(--kb-ink-muted)' }}>
                           No batting entries yet.
                         </td>
                       </tr>
@@ -238,16 +320,29 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
                 </table>
               </div>
 
-              {/* Extras */}
-              <div className="border-t border-slate-800/80 bg-slate-900/30 px-4 py-2 text-[11px] text-slate-400">
-                Extras: <strong className="text-slate-200">{inn.extras?.total ?? 0}</strong>{' '}
+              <div
+                className="border-t px-4 py-2 text-[11px]"
+                style={{
+                  backgroundColor: 'var(--kb-surface-elevated)',
+                  borderColor: 'var(--kb-border)',
+                  color: 'var(--kb-ink-muted)'
+                }}
+              >
+                Extras:{' '}
+                <strong style={{ color: 'var(--kb-ink)' }}>{inn.extras?.total ?? 0}</strong>{' '}
                 (wd {inn.extras?.wides ?? 0}, nb {inn.extras?.noBalls ?? 0}, b {inn.extras?.byes ?? 0}, lb {inn.extras?.legByes ?? 0})
               </div>
 
-              {/* Bowlers */}
-              <div className="overflow-x-auto border-t border-slate-800">
+              <div className="overflow-x-auto border-t" style={{ borderColor: 'var(--kb-border)' }}>
                 <table className="w-full min-w-[340px] text-left text-xs">
-                  <thead className="border-b border-slate-800/80 bg-slate-900/40 text-[10px] uppercase tracking-wider text-slate-400">
+                  <thead
+                    className="border-b text-[10px] uppercase tracking-wider"
+                    style={{
+                      backgroundColor: 'var(--kb-surface-elevated)',
+                      borderColor: 'var(--kb-border)',
+                      color: 'var(--kb-ink-muted)'
+                    }}
+                  >
                     <tr>
                       <th className="px-4 py-2 font-semibold">Bowler</th>
                       <th className="px-2 py-2 text-right font-semibold">O</th>
@@ -256,24 +351,32 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
                       <th className="px-4 py-2 text-right font-semibold">Econ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody>
                     {inn.bowlers?.map((bw) => (
-                      <tr key={bw.name} className="hover:bg-slate-800/30">
-                        <td className="px-4 py-2 font-semibold text-slate-100">{bw.name}</td>
-                        <td className="px-2 py-2 text-right text-slate-300 tabular-nums">{bw.overs}</td>
-                        <td className="px-2 py-2 text-right text-slate-300 tabular-nums">{bw.runs}</td>
-                        <td className="px-2 py-2 text-right font-bold text-amber-300 tabular-nums">{bw.wickets}</td>
-                        <td className="px-4 py-2 text-right text-slate-300 tabular-nums">{bw.economy}</td>
+                      <tr
+                        key={bw.name}
+                        className="border-b last:border-b-0"
+                        style={{ borderColor: 'var(--kb-border)' }}
+                      >
+                        <td className="px-4 py-2.5 font-semibold" style={{ color: 'var(--kb-ink)' }}>{bw.name}</td>
+                        <td className="px-2 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{bw.overs}</td>
+                        <td className="px-2 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{bw.runs}</td>
+                        <td className="px-2 py-2.5 text-right font-bold tabular-nums" style={{ color: 'var(--kb-six)' }}>{bw.wickets}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>{bw.economy}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              {/* Fall of wickets */}
               {inn.fallOfWickets?.length > 0 && (
-                <div className="border-t border-slate-800 px-4 py-2.5 text-[11px] text-slate-400">
-                  <span className="font-semibold text-slate-300">Fall of wickets: </span>
+                <div
+                  className="border-t px-4 py-2.5 text-[11px]"
+                  style={{ borderColor: 'var(--kb-border)', color: 'var(--kb-ink-muted)' }}
+                >
+                  <span className="font-semibold" style={{ color: 'var(--kb-ink-secondary)' }}>
+                    Fall of wickets:{' '}
+                  </span>
                   {inn.fallOfWickets
                     .map((f) => `${f.score} (${f.player}, ${f.overs})`)
                     .join(', ')}
@@ -286,38 +389,60 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
 
       {/* Overs Run Chart */}
       {view === 'overs' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0e1726] p-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+        <div className="kb-card animate-tab-panel rounded-2xl p-4 sm:p-5">
+          <h3
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: 'var(--kb-ink-secondary)' }}
+          >
             Runs per Over ({activeInnings?.battingTeam || 'Current Innings'})
           </h3>
           {activeInnings?.runsPerOver?.length ? (
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 space-y-3.5">
               {(() => {
                 const maxRuns = Math.max(12, ...activeInnings.runsPerOver.map((o) => o.runs));
                 return activeInnings.runsPerOver.map((ov) => (
-                  <div key={ov.over} className="space-y-1">
+                  <div key={ov.over} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-300">Over {ov.over}</span>
-                      <span className="tabular-nums text-slate-300">
-                        <strong className="text-white">{ov.runs}</strong> runs
+                      <span className="font-semibold" style={{ color: 'var(--kb-ink)' }}>
+                        Over {ov.over}
+                      </span>
+                      <span className="tabular-nums" style={{ color: 'var(--kb-ink-secondary)' }}>
+                        <strong style={{ color: 'var(--kb-ink)' }}>{ov.runs}</strong> runs
                         {ov.wickets > 0 && (
-                          <span className="ml-1.5 rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                          <span
+                            className="ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold"
+                            style={{
+                              backgroundColor: 'var(--kb-wicket-soft)',
+                              color: 'var(--kb-wicket)'
+                            }}
+                          >
                             {ov.wickets}W
                           </span>
                         )}
                       </span>
                     </div>
-                    <div className="h-3 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-2.5 overflow-hidden rounded-full"
+                      style={{ backgroundColor: 'var(--kb-surface-muted)' }}
+                    >
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
-                        style={{ width: `${Math.max(4, (ov.runs / maxRuns) * 100)}%` }}
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.max(5, (ov.runs / maxRuns) * 100)}%`,
+                          backgroundColor: 'var(--kb-brand)'
+                        }}
                       />
                     </div>
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {ov.balls?.map((token, i) => (
                         <span
                           key={i}
-                          className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                          className="rounded border px-1.5 py-0.5 text-[10px] font-semibold"
+                          style={{
+                            backgroundColor: 'var(--kb-surface-elevated)',
+                            borderColor: 'var(--kb-border)',
+                            color: 'var(--kb-ink-secondary)'
+                          }}
                         >
                           {token}
                         </span>
@@ -328,7 +453,7 @@ export function CommentaryFeed({ balls, scoreboard, summaries }) {
               })()}
             </div>
           ) : (
-            <p className="py-8 text-center text-xs text-slate-500">
+            <p className="py-8 text-center text-xs" style={{ color: 'var(--kb-ink-muted)' }}>
               Over-by-over chart appears once bowling begins.
             </p>
           )}

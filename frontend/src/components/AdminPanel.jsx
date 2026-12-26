@@ -12,12 +12,12 @@ import {
 import { api } from '../lib/api.js';
 
 const ACTIONS = [
-  { id: 'ball', label: 'Emit 1 Ball', icon: CircleDot, style: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400' },
-  { id: 'start', label: 'Start', icon: Play, style: 'bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30' },
-  { id: 'pause', label: 'Pause', icon: Pause, style: 'bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30' },
-  { id: 'resume', label: 'Resume', icon: RefreshCw, style: 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-500/30' },
-  { id: 'fast_forward', label: 'Fast Forward', icon: FastForward, style: 'bg-violet-500/20 text-violet-200 border border-violet-500/40 hover:bg-violet-500/30' },
-  { id: 'reset', label: 'Soft Reset', icon: RotateCcw, style: 'bg-rose-500/20 text-rose-200 border border-rose-500/40 hover:bg-rose-500/30' }
+  { id: 'ball', label: 'Emit 1 Ball', icon: CircleDot, primary: true },
+  { id: 'start', label: 'Start', icon: Play },
+  { id: 'pause', label: 'Pause', icon: Pause },
+  { id: 'resume', label: 'Resume', icon: RefreshCw },
+  { id: 'fast_forward', label: 'Fast Forward', icon: FastForward },
+  { id: 'reset', label: 'Soft Reset', icon: RotateCcw }
 ];
 
 export function AdminPanel({ matchId, token, scoreboard, onActionComplete, onToast }) {
@@ -48,74 +48,111 @@ export function AdminPanel({ matchId, token, scoreboard, onActionComplete, onToa
   };
 
   return (
-    <section className="space-y-4">
-      <div className="rounded-2xl border border-amber-500/30 bg-[#0e1726] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-amber-400" />
-            <div>
-              <h2 className="text-sm font-bold text-white">Admin Simulator Controls</h2>
-              <p className="text-xs text-slate-400">
-                Match <code className="text-amber-300">{matchId}</code> • Cycle{' '}
-                <strong className="text-white">{scoreboard?.cycle ?? 1}</strong> • Last seq{' '}
-                <strong className="text-white">{scoreboard?.lastSeq ?? 0}</strong>
-              </p>
-            </div>
-          </div>
-
+    <section
+      className="kb-card rounded-2xl p-4 sm:p-5"
+      style={{ borderColor: 'var(--kb-six-border)' }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-              scoreboard?.isSimulatorRunning
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'bg-amber-500/15 text-amber-300'
-            }`}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
+            style={{ backgroundColor: 'var(--kb-six-soft)', color: 'var(--kb-six)' }}
           >
-            {scoreboard?.isSimulatorRunning ? 'Auto-loop Running' : 'Paused'}
+            <ShieldCheck className="h-4 w-4" />
           </span>
+          <div>
+            <h2 className="text-sm font-bold" style={{ color: 'var(--kb-ink)' }}>
+              Admin Simulator Controls
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--kb-ink-muted)' }}>
+              Match <code style={{ color: 'var(--kb-six)' }}>{matchId}</code> • Cycle{' '}
+              <strong style={{ color: 'var(--kb-ink)' }}>{scoreboard?.cycle ?? 1}</strong> • Last seq{' '}
+              <strong style={{ color: 'var(--kb-ink)' }}>{scoreboard?.lastSeq ?? 0}</strong>
+            </p>
+          </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {ACTIONS.map((item) => {
-            const Icon = item.icon;
-            const isBusy = busyAction === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={Boolean(busyAction)}
-                onClick={() => runAction(item.id)}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${item.style}`}
-              >
-                {isBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Icon className="h-4 w-4" />
-                )}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <span
+          className="rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+          style={
+            scoreboard?.isSimulatorRunning
+              ? {
+                  backgroundColor: 'var(--kb-brand-soft)',
+                  borderColor: 'var(--kb-brand-border)',
+                  color: 'var(--kb-brand-ink)'
+                }
+              : {
+                  backgroundColor: 'var(--kb-six-soft)',
+                  borderColor: 'var(--kb-six-border)',
+                  color: 'var(--kb-six)'
+                }
+          }
+        >
+          {scoreboard?.isSimulatorRunning ? 'Auto-loop Running' : 'Paused'}
+        </span>
+      </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
-          <p className="text-[11px] text-slate-400">
-            Soft reset starts a new cycle while keeping <code className="text-slate-300">seq</code>{' '}
-            strictly increasing. Hard reset wipes all balls & predictions.
-          </p>
-          <button
-            type="button"
-            disabled={Boolean(busyAction)}
-            onClick={() => runAction('reset', { hardReset: true })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-950/60 px-3 py-1.5 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-900/60 disabled:opacity-50"
-          >
-            {busyAction === 'reset_hard' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RotateCcw className="h-3.5 w-3.5" />
-            )}
-            <span>Hard Reset DB</span>
-          </button>
-        </div>
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {ACTIONS.map((item) => {
+          const Icon = item.icon;
+          const isBusy = busyAction === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              disabled={Boolean(busyAction)}
+              onClick={() => runAction(item.id)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+              style={
+                item.primary
+                  ? {
+                      backgroundColor: 'var(--kb-brand)',
+                      borderColor: 'var(--kb-brand)',
+                      color: '#ffffff'
+                    }
+                  : {
+                      backgroundColor: 'var(--kb-surface-elevated)',
+                      borderColor: 'var(--kb-border-strong)',
+                      color: 'var(--kb-ink)'
+                    }
+              }
+            >
+              {isBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Icon className="h-4 w-4" />
+              )}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+        style={{ borderColor: 'var(--kb-border)' }}
+      >
+        <p className="text-[11px]" style={{ color: 'var(--kb-ink-muted)' }}>
+          Soft reset starts a new cycle keeping <code>seq</code> strictly increasing. Hard reset clears all balls & predictions.
+        </p>
+        <button
+          type="button"
+          disabled={Boolean(busyAction)}
+          onClick={() => runAction('reset', { hardReset: true })}
+          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--kb-wicket-soft)',
+            borderColor: 'var(--kb-wicket-border)',
+            color: 'var(--kb-wicket)'
+          }}
+        >
+          {busyAction === 'reset_hard' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RotateCcw className="h-3.5 w-3.5" />
+          )}
+          <span>Hard Reset DB</span>
+        </button>
       </div>
     </section>
   );

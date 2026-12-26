@@ -129,25 +129,41 @@ export async function postChatMessage({ matchId, user, text }) {
   return message;
 }
 
-export async function deleteChatMessage({ matchId, messageId }) {
+export function canDeleteChatMessage(message, user) {
+  if (!message || !user) return false;
+  if (user.role === 'admin') return true;
+  return String(message.userId) === String(user.id);
+}
+
+export async function deleteChatMessage({ matchId, messageId, user }) {
   if (!mongoose.Types.ObjectId.isValid(messageId)) {
     throw new AppError('Invalid chat message ID', 400, 'INVALID_ID');
   }
 
-  const deleted = await ChatMessage.findOneAndDelete({
+  const existing = await ChatMessage.findOne({
     _id: messageId,
     matchId
   });
 
-  if (!deleted) {
+  if (!existing) {
     throw new AppError('Chat message not found', 404, 'MESSAGE_NOT_FOUND');
   }
+
+  if (!canDeleteChatMessage(existing, user)) {
+    throw new AppError(
+      'Forbidden: you can only delete your own messages',
+      403,
+      'FORBIDDEN'
+    );
+  }
+
+  await existing.deleteOne();
 
   await broadcastMatchEvent(matchId, {
     type: 'chat_deleted',
     matchId,
-    messageId: String(deleted._id)
+    messageId: String(existing._id)
   });
 
-  return { deleted: true, messageId: String(deleted._id) };
+  return { deleted: true, messageId: String(existing._id) };
 }

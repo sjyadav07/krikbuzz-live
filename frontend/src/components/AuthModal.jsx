@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { X, Mail, Lock, User, Loader2, Info } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 export function AuthModal({ isOpen, onClose, onSuccess }) {
@@ -7,16 +7,53 @@ export function AuthModal({ isOpen, onClose, onSuccess }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    setError('');
+    setFieldErrors({});
+    setShowPassword(false);
+  }, [mode, isOpen]);
+
   if (!isOpen) return null;
+
+  const validateInline = () => {
+    const errs = {};
+    if (mode === 'signup' && name.trim().length < 2) {
+      errs.name = 'Enter your name (at least 2 characters).';
+    }
+    const emailTrimmed = email.trim();
+    if (!emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      errs.email = 'Enter a valid email address.';
+    }
+    if (mode === 'signup' && password.length < 6) {
+      errs.password = 'Password must be at least 6 characters.';
+    } else if (mode === 'login' && !password) {
+      errs.password = 'Enter your password.';
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
+    if (!validateInline()) return;
+
+    setLoading(true);
     try {
       const res =
         mode === 'signup'
@@ -27,159 +64,240 @@ export function AuthModal({ isOpen, onClose, onSuccess }) {
       setName('');
       setEmail('');
       setPassword('');
+      setShowPassword(false);
       onClose();
     } catch (err) {
-      setError(err.message || 'Authentication failed');
+      setError(err.message || 'Authentication failed. Please check your details.');
     } finally {
       setLoading(false);
     }
   };
+
+  const inputStyle = (hasError) => ({
+    backgroundColor: 'var(--kb-surface-elevated)',
+    borderColor: hasError ? 'var(--kb-wicket)' : 'var(--kb-border-strong)',
+    color: 'var(--kb-ink)'
+  });
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-700/80 bg-[#0e1726] p-5 shadow-2xl sm:p-6">
-        <div className="flex items-start justify-between">
+      <div
+        className="animate-modal-dialog w-full max-w-md rounded-2xl border p-5 sm:p-6"
+        style={{
+          backgroundColor: 'var(--kb-surface)',
+          borderColor: 'var(--kb-border-strong)',
+          boxShadow: 'var(--kb-shadow-pop)'
+        }}
+      >
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="auth-modal-title" className="text-lg font-bold text-white">
-              {mode === 'login' ? 'Sign in to Krikbuzz Live' : 'Create a fan account'}
+            <h2
+              id="auth-modal-title"
+              className="text-lg font-extrabold tracking-tight"
+              style={{ color: 'var(--kb-ink)' }}
+            >
+              {mode === 'login' ? 'Welcome back' : 'Create your account'}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Predict overs, join fan chat, and ask the AI match analyst.
+            <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--kb-ink-muted)' }}>
+              {mode === 'login'
+                ? 'Sign in to predict overs, join live chat, and ask the match analyst.'
+                : 'Join Krikbuzz Live to compete on the over-prediction leaderboard.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 transition-colors"
+            style={{ color: 'var(--kb-ink-muted)' }}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Mode switch */}
-        <div className="mt-4 grid grid-cols-2 rounded-xl bg-slate-900 p-1">
+        {/* Segmented tab switcher with sliding pill */}
+        <div
+          className="relative mt-5 grid grid-cols-2 rounded-xl border p-1"
+          style={{
+            backgroundColor: 'var(--kb-surface-muted)',
+            borderColor: 'var(--kb-border)'
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out"
+            style={{
+              backgroundColor: 'var(--kb-surface)',
+              boxShadow: 'var(--kb-shadow-card)',
+              transform: mode === 'login' ? 'translateX(4px)' : 'translateX(calc(100% + 4px))'
+            }}
+          />
           <button
             type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
-            className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'login'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+            onClick={() => setMode('login')}
+            className="relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors"
+            style={{ color: mode === 'login' ? 'var(--kb-ink)' : 'var(--kb-ink-muted)' }}
           >
             Sign In
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode('signup');
-              setError('');
-            }}
-            className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'signup'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+            onClick={() => setMode('signup')}
+            className="relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors"
+            style={{ color: mode === 'signup' ? 'var(--kb-ink)' : 'var(--kb-ink-muted)' }}
           >
             Sign Up
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-3.5">
           {mode === 'signup' && (
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300" htmlFor="auth-name">
-                Name
+            <div className="animate-tab-panel">
+              <label
+                className="mb-1.5 block text-xs font-semibold"
+                style={{ color: 'var(--kb-ink-secondary)' }}
+                htmlFor="auth-name"
+              >
+                Full name
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                <User
+                  className="pointer-events-none absolute left-3 top-2.5 h-4 w-4"
+                  style={{ color: 'var(--kb-ink-muted)' }}
+                />
                 <input
                   id="auth-name"
                   type="text"
-                  required
-                  minLength={2}
+                  autoComplete="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Virat Fan"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  placeholder="Rohan Sharma"
+                  className="w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm transition-colors focus:outline-none"
+                  style={inputStyle(Boolean(fieldErrors.name))}
                 />
               </div>
+              {fieldErrors.name && (
+                <p className="mt-1 text-[11px] font-medium" style={{ color: 'var(--kb-wicket)' }}>
+                  {fieldErrors.name}
+                </p>
+              )}
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300" htmlFor="auth-email">
-              Email
+            <label
+              className="mb-1.5 block text-xs font-semibold"
+              style={{ color: 'var(--kb-ink-secondary)' }}
+              htmlFor="auth-email"
+            >
+              Email address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Mail
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4"
+                style={{ color: 'var(--kb-ink-muted)' }}
+              />
               <input
                 id="auth-email"
                 type="email"
-                required
+                autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm transition-colors focus:outline-none"
+                style={inputStyle(Boolean(fieldErrors.email))}
               />
             </div>
+            {fieldErrors.email && (
+              <p className="mt-1 text-[11px] font-medium" style={{ color: 'var(--kb-wicket)' }}>
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300" htmlFor="auth-password">
+            <label
+              className="mb-1.5 block text-xs font-semibold"
+              style={{ color: 'var(--kb-ink-secondary)' }}
+              htmlFor="auth-password"
+            >
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Lock
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4"
+                style={{ color: 'var(--kb-ink-muted)' }}
+              />
               <input
                 id="auth-password"
-                type="password"
-                required
-                minLength={mode === 'signup' ? 6 : 1}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                }}
+                placeholder={mode === 'signup' ? 'Minimum 6 characters' : 'Enter your password'}
+                className="w-full rounded-xl border py-2.5 pl-9 pr-10 text-sm transition-colors focus:outline-none"
+                style={inputStyle(Boolean(fieldErrors.password))}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors"
+                style={{ color: 'var(--kb-ink-muted)' }}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
+            {fieldErrors.password && (
+              <p className="mt-1 text-[11px] font-medium" style={{ color: 'var(--kb-wicket)' }}>
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-              {error}
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--kb-wicket-soft)',
+                borderColor: 'var(--kb-wicket-border)',
+                color: 'var(--kb-wicket)'
+              }}
+            >
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+            className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+            style={{ backgroundColor: 'var(--kb-brand)' }}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{mode === 'login' ? 'Sign In' : 'Create Account'}</span>
           </button>
         </form>
-
-        {/* Testing hint (no hardcoded passwords in frontend source) */}
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-[11px] leading-relaxed text-slate-400">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
-          <p>
-            <strong className="text-slate-300">Testing tip:</strong> Use{' '}
-            <span className="text-emerald-300">Sign Up</span> to create a fan account anytime, or
-            sign in with the seeded admin credentials from your{' '}
-            <code className="rounded bg-slate-800 px-1 text-slate-200">backend/.env</code> to unlock
-            Admin controls.
-          </p>
-        </div>
       </div>
     </div>
   );

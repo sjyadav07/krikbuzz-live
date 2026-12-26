@@ -1,15 +1,99 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ==========================================================================
+   Krikbuzz Live Design Tokens
+   Sports-broadcast editorial palette inspired by Cricbuzz Pro / ESPNcricinfo
+   & Linear: neutral surfaces, crisp hairline borders, heritage turf green.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --kb-canvas: #f4f5f7;
+  --kb-surface: #ffffff;
+  --kb-surface-elevated: #fafbfc;
+  --kb-surface-muted: #eef0f3;
+  --kb-header: rgba(255, 255, 255, 0.9);
+  --kb-border: #e2e5ea;
+  --kb-border-strong: #cdd2da;
+
+  --kb-ink: #11141a;
+  --kb-ink-secondary: #3f4754;
+  --kb-ink-muted: #687280;
+
+  --kb-brand: #0a6e4c;
+  --kb-brand-hover: #08593d;
+  --kb-brand-soft: rgba(10, 110, 76, 0.09);
+  --kb-brand-border: rgba(10, 110, 76, 0.25);
+  --kb-brand-ink: #07593d;
+
+  --kb-wicket: #c81e1e;
+  --kb-wicket-soft: rgba(200, 30, 30, 0.08);
+  --kb-wicket-border: rgba(200, 30, 30, 0.24);
+
+  --kb-four: #0a6e4c;
+  --kb-six: #b45309;
+  --kb-six-soft: rgba(180, 83, 9, 0.1);
+  --kb-six-border: rgba(180, 83, 9, 0.28);
+
+  --kb-info: #1d4ed8;
+  --kb-info-soft: rgba(29, 78, 216, 0.08);
+  --kb-info-border: rgba(29, 78, 216, 0.24);
+
+  --kb-shadow-card: 0 1px 2px rgba(17, 20, 26, 0.04), 0 4px 16px rgba(17, 20, 26, 0.03);
+  --kb-shadow-pop: 0 12px 32px rgba(17, 20, 26, 0.14);
+}
+
+.dark {
+  color-scheme: dark;
+  --kb-canvas: #0c0f14;
+  --kb-surface: #141820;
+  --kb-surface-elevated: #1a1f28;
+  --kb-surface-muted: #1f2530;
+  --kb-header: rgba(12, 15, 20, 0.9);
+  --kb-border: #252b36;
+  --kb-border-strong: #343c4a;
+
+  --kb-ink: #f3f4f6;
+  --kb-ink-secondary: #c8ced8;
+  --kb-ink-muted: #8b94a4;
+
+  --kb-brand: #1ea672;
+  --kb-brand-hover: #25ba80;
+  --kb-brand-soft: rgba(30, 166, 114, 0.13);
+  --kb-brand-border: rgba(30, 166, 114, 0.32);
+  --kb-brand-ink: #57d6a2;
+
+  --kb-wicket: #e25050;
+  --kb-wicket-soft: rgba(226, 80, 80, 0.14);
+  --kb-wicket-border: rgba(226, 80, 80, 0.34);
+
+  --kb-four: #1ea672;
+  --kb-six: #d9822b;
+  --kb-six-soft: rgba(217, 130, 43, 0.15);
+  --kb-six-border: rgba(217, 130, 43, 0.36);
+
+  --kb-info: #5b9bff;
+  --kb-info-soft: rgba(91, 155, 255, 0.13);
+  --kb-info-border: rgba(91, 155, 255, 0.3);
+
+  --kb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.2);
+  --kb-shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.55);
 }
 
 @layer base {
   html,
   body {
-    background-color: #070d17;
-    color: #f1f5f9;
+    font-family: var(--font-sans);
+    background-color: var(--kb-canvas);
+    color: var(--kb-ink);
     overflow-x: hidden;
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   button,
@@ -17,17 +101,106 @@
     cursor: pointer;
   }
 
+  button:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
   :focus-visible {
-    outline: 2px solid #10b981;
+    outline: 2px solid var(--kb-brand);
     outline-offset: 2px;
   }
 }
 
-/* Subtle broadcast pulse for live dot & new ball highlight */
-@keyframes ball-in {
+/* Broadcast card utility */
+.kb-card {
+  background-color: var(--kb-surface);
+  border: 1px solid var(--kb-border);
+  box-shadow: var(--kb-shadow-card);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+/* Subtle micro-animations */
+@keyframes kb-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.99);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kb-ball-in {
+  from {
+    opacity: 0;
+    transform: scale(0.76) translateY(-4px);
+  }
+  65% {
+    transform: scale(1.06) translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kb-score-tick {
+  0% {
+    transform: translateY(6px);
+    opacity: 0.45;
+  }
+  55% {
+    transform: translateY(-1px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes kb-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kb-msg-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    max-height: 160px;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateX(-6px);
+    max-height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+@keyframes kb-modal-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kb-modal-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -35,11 +208,64 @@
   }
 }
 
-.animate-ball-in {
-  animation: ball-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes kb-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Sleek dark scrollbar */
+.animate-tab-panel {
+  animation: kb-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-ball-pop {
+  animation: kb-ball-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-score-tick {
+  animation: kb-score-tick 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-feed-in {
+  animation: kb-feed-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-msg-in {
+  animation: kb-msg-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-msg-out {
+  animation: kb-msg-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  overflow: hidden;
+}
+
+.animate-modal-backdrop {
+  animation: kb-modal-backdrop 180ms ease-out;
+}
+
+.animate-modal-dialog {
+  animation: kb-modal-dialog 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tab-panel,
+  .animate-ball-pop,
+  .animate-score-tick,
+  .animate-feed-in,
+  .animate-msg-in,
+  .animate-msg-out,
+  .animate-modal-backdrop,
+  .animate-modal-dialog {
+    animation: none !important;
+  }
+}
+
+/* Subtle scrollbar */
 .custom-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -50,12 +276,12 @@
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(139, 148, 164, 0.32);
   border-radius: 9999px;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(139, 148, 164, 0.52);
 }
 
 .pb-safe {

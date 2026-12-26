@@ -144,17 +144,22 @@ describe('HTTP Contract, RBAC & Validation', () => {
     });
     assert.equal(chatUnauth.status, 401);
 
-    const delFan = await fetch(`${baseUrl}/api/matches/demo/chat/507f1f77bcf86cd799439011`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${fanToken}` }
+    const delUnauth = await fetch(`${baseUrl}/api/matches/demo/chat/507f1f77bcf86cd799439011`, {
+      method: 'DELETE'
     });
-    assert.equal(delFan.status, 403);
+    assert.equal(delUnauth.status, 401);
 
     const delBadId = await fetch(`${baseUrl}/api/matches/demo/chat/bad-id`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${adminToken}` }
+      headers: { Authorization: `Bearer ${fanToken}` }
     });
     assert.equal(delBadId.status, 400);
+
+    const delAdminBadId = await fetch(`${baseUrl}/api/matches/demo/chat/bad-id`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(delAdminBadId.status, 400);
 
     const askUnauth = await fetch(`${baseUrl}/api/matches/demo/ask`, {
       method: 'POST',

@@ -21,11 +21,21 @@ import { ToastBanner } from './components/ToastBanner.jsx';
 
 const TOKEN_KEY = 'krikbuzz_token';
 const USER_KEY = 'krikbuzz_user';
+const THEME_KEY = 'krikbuzz_theme';
 const MAX_BALLS_IN_MEMORY = 300;
 const MAX_CHAT_IN_MEMORY = 120;
 
 export default function App() {
   const matchId = DEFAULT_MATCH_ID;
+
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
 
   const [activeTab, setActiveTab] = useState('live');
   const [authOpen, setAuthOpen] = useState(false);
@@ -50,6 +60,7 @@ export default function App() {
   const [myPredictions, setMyPredictions] = useState([]);
   const [mySummary, setMySummary] = useState({ totalPoints: 0, correctCount: 0, pendingCount: 0 });
   const [chatMessages, setChatMessages] = useState([]);
+  const [exitingChatIds, setExitingChatIds] = useState(() => new Set());
   const [toasts, setToasts] = useState([]);
 
   const notificationsSupported =
@@ -61,9 +72,28 @@ export default function App() {
       localStorage.getItem('krikbuzz_wicket_alerts') === 'true'
   );
 
-  // Ref tracks highest seq received so WebSocket reconnect always sends ?since=<lastSeq>
   const lastSeqRef = useRef(0);
   const seenSeqsRef = useRef(new Set());
+
+  // Sync theme class + localStorage + mobile browser chrome color
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#0c0f14' : '#f4f5f7');
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const pushToast = useCallback((toast) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -77,6 +107,25 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Graceful fade-out removal for deleted chat messages across all clients
+  const removeChatMessageAnimated = useCallback((messageId) => {
+    if (!messageId) return;
+    setExitingChatIds((prev) => {
+      const next = new Set(prev);
+      next.add(messageId);
+      return next;
+    });
+    setTimeout(() => {
+      setChatMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setExitingChatIds((prev) => {
+        if (!prev.has(messageId)) return prev;
+        const next = new Set(prev);
+        next.delete(messageId);
+        return next;
+      });
+    }, 230);
+  }, []);
+
   const mergeBall = useCallback((ball) => {
     if (!ball || !Number.isInteger(ball.seq)) return;
 
@@ -85,7 +134,6 @@ export default function App() {
     }
 
     if (seenSeqsRef.current.has(ball.seq)) {
-      // Update commentary if a newer version arrived
       setBalls((prev) =>
         prev.map((existing) =>
           existing.seq === ball.seq ? { ...existing, ...ball } : existing
@@ -145,7 +193,6 @@ export default function App() {
             if ((event.scoreboard.lastSeq || 0) > lastSeqRef.current) {
               lastSeqRef.current = event.scoreboard.lastSeq;
             }
-            // Clear summaries list when a fresh cycle starts with no summaries
             if (!event.scoreboard.inningsSummaries?.length && event.scoreboard.runs === 0) {
               setSummaries([]);
             }
@@ -190,7 +237,7 @@ export default function App() {
 
         case 'chat_deleted':
           if (event.messageId) {
-            setChatMessages((prev) => prev.filter((m) => m.id !== event.messageId));
+            removeChatMessageAnimated(event.messageId);
           }
           break;
 
@@ -221,10 +268,9 @@ export default function App() {
           break;
       }
     },
-    [alertsEnabled, matchId, mergeBall, pushToast, refreshMyPredictions, token]
+    [alertsEnabled, matchId, mergeBall, pushToast, refreshMyPredictions, removeChatMessageAnimated, token]
   );
 
-  // Initial REST hydration (works alongside PWA offline cache)
   useEffect(() => {
     let active = true;
 
@@ -264,7 +310,6 @@ export default function App() {
     };
   }, [matchId]);
 
-  // Verify stored JWT silently on boot & fetch user predictions
   useEffect(() => {
     if (!token) {
       setMyPredictions([]);
@@ -290,7 +335,6 @@ export default function App() {
       });
   }, [token, refreshMyPredictions]);
 
-  // Live WebSocket connection with zero-gap replay
   const { status: wsStatus, reconnectAttempt } = useMatchSocket({
     matchId,
     lastSeqRef,
@@ -336,7 +380,7 @@ export default function App() {
       pushToast({
         type: 'success',
         title: 'Wicket Alerts ON',
-        message: 'You will get a browser notification whenever a wicket falls.'
+        message: 'You will receive browser alerts whenever a wicket falls.'
       });
     } else {
       pushToast({
@@ -371,8 +415,13 @@ export default function App() {
     ...(isAdmin ? [{ id: 'admin', label: 'Admin', icon: ShieldCheck }] : [])
   ];
 
+  const activeTabIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTab));
+
   return (
-    <div className="min-h-screen bg-[#070d17] text-slate-100">
+    <div
+      className="min-h-screen transition-colors duration-200"
+      style={{ backgroundColor: 'var(--kb-canvas)', color: 'var(--kb-ink)' }}
+    >
       <Header
         wsStatus={wsStatus}
         reconnectAttempt={reconnectAttempt}
@@ -382,22 +431,35 @@ export default function App() {
         alertsEnabled={alertsEnabled}
         onToggleAlerts={handleToggleAlerts}
         notificationsSupported={notificationsSupported}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <ToastBanner toasts={toasts} onDismiss={dismissToast} />
 
-      <main className="mx-auto max-w-5xl space-y-4 px-3 pb-24 pt-4 sm:px-5 sm:pb-10">
+      <main className="mx-auto max-w-5xl space-y-4 px-3 pb-24 pt-4 sm:px-5 sm:pb-12">
         <ScoreHero
           scoreboard={scoreboard}
           cachedOffline={cachedOffline || wsStatus === 'offline'}
           isLoading={initialLoading}
         />
 
-        {/* Desktop / Tablet tab bar */}
+        {/* Desktop / Tablet segmented tab bar with sliding indicator */}
         <nav
           aria-label="Match sections"
-          className="hidden items-center gap-1.5 rounded-2xl border border-slate-800/90 bg-[#0e1726] p-1.5 sm:flex"
+          className="kb-card relative hidden rounded-2xl p-1.5 sm:grid"
+          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1.5 rounded-xl transition-transform duration-200 ease-out"
+            style={{
+              width: `calc((100% - 12px) / ${tabs.length})`,
+              left: '6px',
+              backgroundColor: 'var(--kb-brand)',
+              transform: `translateX(${activeTabIndex * 100}%)`
+            }}
+          />
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -406,11 +468,8 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
-                }`}
+                className="relative z-10 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors"
+                style={{ color: active ? '#ffffff' : 'var(--kb-ink-muted)' }}
               >
                 <Icon className="h-4 w-4" />
                 <span>{tab.label}</span>
@@ -419,75 +478,83 @@ export default function App() {
           })}
         </nav>
 
-        {/* Active section content */}
-        {activeTab === 'live' && (
-          <CommentaryFeed
-            balls={balls}
-            scoreboard={scoreboard}
-            summaries={summaries}
-          />
-        )}
+        {/* Active section with smooth fade-slide transition */}
+        <div key={activeTab} className="animate-tab-panel">
+          {activeTab === 'live' && (
+            <CommentaryFeed
+              balls={balls}
+              scoreboard={scoreboard}
+              summaries={summaries}
+            />
+          )}
 
-        {activeTab === 'predict' && (
-          <PredictionsPanel
-            matchId={matchId}
-            scoreboard={scoreboard}
-            user={user}
-            token={token}
-            myPredictions={myPredictions}
-            mySummary={mySummary}
-            leaderboard={leaderboard}
-            onPredictionSubmitted={(pred) => {
-              setMyPredictions((prev) => [pred, ...prev]);
-              setMySummary((prev) => ({
-                ...prev,
-                pendingCount: (prev.pendingCount || 0) + 1
-              }));
-              api.getLeaderboard(matchId).then((res) => setLeaderboard(res.leaderboard || [])).catch(() => {});
-            }}
-            onRequireAuth={() => setAuthOpen(true)}
-            onToast={pushToast}
-          />
-        )}
+          {activeTab === 'predict' && (
+            <PredictionsPanel
+              matchId={matchId}
+              scoreboard={scoreboard}
+              user={user}
+              token={token}
+              myPredictions={myPredictions}
+              mySummary={mySummary}
+              leaderboard={leaderboard}
+              onPredictionSubmitted={(pred) => {
+                setMyPredictions((prev) => [pred, ...prev]);
+                setMySummary((prev) => ({
+                  ...prev,
+                  pendingCount: (prev.pendingCount || 0) + 1
+                }));
+                api
+                  .getLeaderboard(matchId)
+                  .then((res) => setLeaderboard(res.leaderboard || []))
+                  .catch(() => {});
+              }}
+              onRequireAuth={() => setAuthOpen(true)}
+              onToast={pushToast}
+            />
+          )}
 
-        {activeTab === 'chat' && (
-          <ChatPanel
-            matchId={matchId}
-            messages={chatMessages}
-            user={user}
-            token={token}
-            onRequireAuth={() => setAuthOpen(true)}
-            onMessageDeleted={(id) =>
-              setChatMessages((prev) => prev.filter((m) => m.id !== id))
-            }
-            onToast={pushToast}
-          />
-        )}
+          {activeTab === 'chat' && (
+            <ChatPanel
+              matchId={matchId}
+              messages={chatMessages}
+              exitingIds={exitingChatIds}
+              user={user}
+              token={token}
+              onRequireAuth={() => setAuthOpen(true)}
+              onMessageDeleted={removeChatMessageAnimated}
+              onToast={pushToast}
+            />
+          )}
 
-        {activeTab === 'ask' && (
-          <AskMatchPanel
-            matchId={matchId}
-            user={user}
-            token={token}
-            onRequireAuth={() => setAuthOpen(true)}
-          />
-        )}
+          {activeTab === 'ask' && (
+            <AskMatchPanel
+              matchId={matchId}
+              user={user}
+              token={token}
+              onRequireAuth={() => setAuthOpen(true)}
+            />
+          )}
 
-        {activeTab === 'admin' && isAdmin && (
-          <AdminPanel
-            matchId={matchId}
-            token={token}
-            scoreboard={scoreboard}
-            onActionComplete={handleAdminAction}
-            onToast={pushToast}
-          />
-        )}
+          {activeTab === 'admin' && isAdmin && (
+            <AdminPanel
+              matchId={matchId}
+              token={token}
+              scoreboard={scoreboard}
+              onActionComplete={handleAdminAction}
+              onToast={pushToast}
+            />
+          )}
+        </div>
       </main>
 
       {/* Mobile bottom navigation bar */}
       <nav
         aria-label="Mobile navigation"
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[#070d17]/95 backdrop-blur-xl sm:hidden"
+        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md transition-colors duration-200 sm:hidden"
+        style={{
+          backgroundColor: 'var(--kb-header)',
+          borderColor: 'var(--kb-border)'
+        }}
       >
         <div className="mx-auto flex max-w-md items-center justify-around px-1 pt-1.5">
           {tabs.map((tab) => {
@@ -498,10 +565,15 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-w-[56px] flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition ${
-                  active ? 'text-emerald-400' : 'text-slate-400'
-                }`}
+                className="relative flex min-w-[56px] flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition-colors"
+                style={{ color: active ? 'var(--kb-brand)' : 'var(--kb-ink-muted)' }}
               >
+                {active && (
+                  <span
+                    className="absolute -top-1.5 h-0.5 w-7 rounded-full"
+                    style={{ backgroundColor: 'var(--kb-brand)' }}
+                  />
+                )}
                 <Icon className="h-5 w-5" />
                 <span>{tab.label}</span>
               </button>

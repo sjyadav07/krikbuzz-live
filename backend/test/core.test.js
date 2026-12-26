@@ -22,7 +22,8 @@ const {
 
 const {
   checkChatRateLimit,
-  resetChatRateLimits
+  resetChatRateLimits,
+  canDeleteChatMessage
 } = await import('../src/services/chatService.js');
 
 const {
@@ -193,6 +194,14 @@ describe('Chat Rate Limiter & Moderation', () => {
 
     assert.equal((await moderateChatMessage('subtle_hate message')).allowed, false);
     assert.equal((await moderateChatMessage('boom_error safe cheer')).allowed, true);
+  });
+
+  it('allows message deletion only for admin or message owner', () => {
+    const msg = { userId: '507f1f77bcf86cd799439011' };
+    assert.equal(canDeleteChatMessage(msg, { id: '507f1f77bcf86cd799439011', role: 'fan' }), true);
+    assert.equal(canDeleteChatMessage(msg, { id: '507f1f77bcf86cd799439099', role: 'admin' }), true);
+    assert.equal(canDeleteChatMessage(msg, { id: '507f1f77bcf86cd799439099', role: 'fan' }), false);
+    assert.equal(canDeleteChatMessage(msg, null), false);
   });
 });
 

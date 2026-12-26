@@ -288,16 +288,16 @@ router.post(
   }
 );
 
-// Admin-only chat moderation delete
+// Delete chat message: allowed for admin OR message owner (403 otherwise)
 router.delete(
   '/:id/chat/:messageId',
   requireAuth,
-  requireRole('admin'),
   async (req, res, next) => {
     try {
       const result = await deleteChatMessage({
         matchId: req.params.id,
-        messageId: req.params.messageId
+        messageId: req.params.messageId,
+        user: req.user
       });
 
       return res.status(200).json(result);
