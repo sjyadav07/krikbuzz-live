@@ -28,6 +28,10 @@ import {
   askTheMatch,
   getMatchSummaries
 } from '../services/aiService.js';
+import {
+  listMatchHistory,
+  getMatchHistoryDetail
+} from '../services/matchHistoryService.js';
 import { getWsStats } from '../services/wsHub.js';
 
 const router = Router();
@@ -74,6 +78,10 @@ const askBodySchema = z.object({
     .trim()
     .min(2, 'Question must be at least 2 characters')
     .max(300, 'Question cannot exceed 300 characters')
+});
+
+const historyQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional().default(50)
 });
 
 router.get('/', async (_req, res, next) => {
@@ -331,6 +339,31 @@ router.get('/:id/summary', async (req, res, next) => {
   try {
     const result = await getMatchSummaries(req.params.id);
     return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Read-only completed match history list (newest first)
+router.get('/:id/history', validateQuery(historyQuerySchema), async (req, res, next) => {
+  try {
+    const history = await listMatchHistory(req.params.id, req.query.limit);
+    return res.status(200).json({ history });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Read-only full snapshot + ball-by-ball commentary for a completed match cycle
+router.get('/:id/history/:cycle', async (req, res, next) => {
+  try {
+    const cycle = Number(req.params.cycle);
+    if (!Number.isInteger(cycle) || cycle < 1) {
+      return next(new AppError('Invalid cycle identifier', 400, 'INVALID_CYCLE'));
+    }
+
+    const detail = await getMatchHistoryDetail(req.params.id, cycle);
+    return res.status(200).json(detail);
   } catch (err) {
     return next(err);
   }

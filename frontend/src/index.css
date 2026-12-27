@@ -4,86 +4,95 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ==========================================================================
-   Krikbuzz Live Design Tokens
-   Sports-broadcast editorial palette inspired by Cricbuzz Pro / ESPNcricinfo
-   & Linear: neutral surfaces, crisp hairline borders, heritage turf green.
+   Krikbuzz Live — Editorial Stadium Broadcast System
+   Inspired by Lord's / BBC Sport Live / The Athletic Matchday:
+   - Full-bleed deep forest stadium hero band in both light & dark modes
+   - Warm cream broadsheet paper in Light Mode; rich charcoal-sage in Dark Mode
+   - Crisp typographic hierarchy with Bricolage Grotesque + Inter tabular-nums
    ========================================================================== */
 
 :root {
   color-scheme: light;
-  --kb-canvas: #f4f5f7;
-  --kb-surface: #ffffff;
-  --kb-surface-elevated: #fafbfc;
-  --kb-surface-muted: #eef0f3;
-  --kb-header: rgba(255, 255, 255, 0.9);
-  --kb-border: #e2e5ea;
-  --kb-border-strong: #cdd2da;
+  --kb-canvas: #f7f5ee;
+  --kb-paper: #ffffff;
+  --kb-tint: #efeae0;
+  --kb-tint-soft: #f3f0e8;
+  --kb-rule: #ded9cc;
+  --kb-rule-strong: #cbc4b4;
 
-  --kb-ink: #11141a;
-  --kb-ink-secondary: #3f4754;
-  --kb-ink-muted: #687280;
+  --kb-ink: #151718;
+  --kb-ink-2: #434946;
+  --kb-ink-3: #6c736f;
 
-  --kb-brand: #0a6e4c;
-  --kb-brand-hover: #08593d;
-  --kb-brand-soft: rgba(10, 110, 76, 0.09);
-  --kb-brand-border: rgba(10, 110, 76, 0.25);
-  --kb-brand-ink: #07593d;
+  /* Stadium band (always rich dark broadcast forest) */
+  --kb-stadium: #0d241c;
+  --kb-stadium-deep: #091a14;
+  --kb-stadium-line: rgba(247, 245, 238, 0.14);
+  --kb-stadium-ink: #f7f5ee;
+  --kb-stadium-muted: rgba(247, 245, 238, 0.68);
+  --kb-stadium-gold: #e0a642;
 
-  --kb-wicket: #c81e1e;
-  --kb-wicket-soft: rgba(200, 30, 30, 0.08);
-  --kb-wicket-border: rgba(200, 30, 30, 0.24);
+  /* Brand & semantic accents */
+  --kb-brand: #0c5d41;
+  --kb-brand-hover: #084731;
+  --kb-brand-ink: #0b5a3f;
+  --kb-brand-soft: #e6f2ec;
+  --kb-brand-line: #b4d5c6;
 
-  --kb-four: #0a6e4c;
-  --kb-six: #b45309;
-  --kb-six-soft: rgba(180, 83, 9, 0.1);
-  --kb-six-border: rgba(180, 83, 9, 0.28);
+  --kb-gold: #b4690e;
+  --kb-gold-solid: #c27816;
+  --kb-gold-soft: #fcf3e3;
+  --kb-gold-line: #ecd0a1;
 
-  --kb-info: #1d4ed8;
-  --kb-info-soft: rgba(29, 78, 216, 0.08);
-  --kb-info-border: rgba(29, 78, 216, 0.24);
+  --kb-out: #b42318;
+  --kb-out-solid: #b42318;
+  --kb-out-soft: #fceceb;
+  --kb-out-line: #efb8b4;
 
-  --kb-shadow-card: 0 1px 2px rgba(17, 20, 26, 0.04), 0 4px 16px rgba(17, 20, 26, 0.03);
-  --kb-shadow-pop: 0 12px 32px rgba(17, 20, 26, 0.14);
+  --kb-pop-shadow: 0 14px 36px rgba(13, 36, 28, 0.18);
 }
 
 .dark {
   color-scheme: dark;
-  --kb-canvas: #0c0f14;
-  --kb-surface: #141820;
-  --kb-surface-elevated: #1a1f28;
-  --kb-surface-muted: #1f2530;
-  --kb-header: rgba(12, 15, 20, 0.9);
-  --kb-border: #252b36;
-  --kb-border-strong: #343c4a;
+  --kb-canvas: #0f1311;
+  --kb-paper: #161b18;
+  --kb-tint: #212824;
+  --kb-tint-soft: #1b211e;
+  --kb-rule: #28312c;
+  --kb-rule-strong: #37433c;
 
-  --kb-ink: #f3f4f6;
-  --kb-ink-secondary: #c8ced8;
-  --kb-ink-muted: #8b94a4;
+  --kb-ink: #f1f3f2;
+  --kb-ink-2: #bec7c2;
+  --kb-ink-3: #838f89;
 
-  --kb-brand: #1ea672;
-  --kb-brand-hover: #25ba80;
-  --kb-brand-soft: rgba(30, 166, 114, 0.13);
-  --kb-brand-border: rgba(30, 166, 114, 0.32);
-  --kb-brand-ink: #57d6a2;
+  --kb-stadium: #091511;
+  --kb-stadium-deep: #060f0c;
+  --kb-stadium-line: rgba(241, 243, 242, 0.12);
+  --kb-stadium-ink: #f3f5f4;
+  --kb-stadium-muted: rgba(243, 245, 244, 0.62);
+  --kb-stadium-gold: #e5b156;
 
-  --kb-wicket: #e25050;
-  --kb-wicket-soft: rgba(226, 80, 80, 0.14);
-  --kb-wicket-border: rgba(226, 80, 80, 0.34);
+  --kb-brand: #1b8a61;
+  --kb-brand-hover: #14714f;
+  --kb-brand-ink: #47c995;
+  --kb-brand-soft: rgba(46, 178, 126, 0.13);
+  --kb-brand-line: rgba(71, 201, 149, 0.3);
 
-  --kb-four: #1ea672;
-  --kb-six: #d9822b;
-  --kb-six-soft: rgba(217, 130, 43, 0.15);
-  --kb-six-border: rgba(217, 130, 43, 0.36);
+  --kb-gold: #e5a94c;
+  --kb-gold-solid: #c27c1e;
+  --kb-gold-soft: rgba(229, 169, 76, 0.13);
+  --kb-gold-line: rgba(229, 169, 76, 0.3);
 
-  --kb-info: #5b9bff;
-  --kb-info-soft: rgba(91, 155, 255, 0.13);
-  --kb-info-border: rgba(91, 155, 255, 0.3);
+  --kb-out: #f16e66;
+  --kb-out-solid: #c93a32;
+  --kb-out-soft: rgba(241, 110, 102, 0.13);
+  --kb-out-line: rgba(241, 110, 102, 0.32);
 
-  --kb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.2);
-  --kb-shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.55);
+  --kb-pop-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
 }
 
 @layer base {
@@ -93,7 +102,7 @@
     background-color: var(--kb-canvas);
     color: var(--kb-ink);
     overflow-x: hidden;
-    transition: background-color 200ms ease, color 200ms ease;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   button,
@@ -101,29 +110,21 @@
     cursor: pointer;
   }
 
-  button:active:not(:disabled) {
-    transform: scale(0.985);
-  }
-
   :focus-visible {
-    outline: 2px solid var(--kb-brand);
+    outline: 2px solid var(--kb-brand-ink);
     outline-offset: 2px;
   }
 }
 
-/* Broadcast card utility */
-.kb-card {
-  background-color: var(--kb-surface);
-  border: 1px solid var(--kb-border);
-  box-shadow: var(--kb-shadow-card);
-  transition: background-color 200ms ease, border-color 200ms ease;
+.font-display {
+  font-family: var(--font-display);
 }
 
-/* Subtle micro-animations */
-@keyframes kb-panel-in {
+/* Subtle editorial motion — restrained, calm, zero distraction */
+@keyframes kb-reveal {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -131,76 +132,112 @@
   }
 }
 
-@keyframes kb-ball-in {
+@keyframes kb-score-settle {
+  from {
+    opacity: 0.78;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kb-fade {
   from {
     opacity: 0;
-    transform: scale(0.76) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kb-live-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.animate-reveal {
+  animation: kb-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-score-settle {
+  animation: kb-score-settle 200ms ease-out;
+}
+
+.animate-fade {
+  animation: kb-fade 160ms ease-out;
+}
+
+.kb-live-dot {
+  animation: kb-live-dot 2.4s ease-in-out infinite;
+}
+
+/* Smooth collapsible commentary wrapper using CSS grid-rows */
+.kb-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.kb-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.kb-collapse > div {
+  overflow: hidden;
+}
+
+/* Smooth SVG chart transitions when new overs arrive */
+.kb-chart-bar {
+  transition: y 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kb-chart-line {
+  transition: opacity 250ms ease;
+}
+
+/* Tasteful short-lived victory celebration (respects prefers-reduced-motion) */
+@keyframes kb-trophy-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
   }
   65% {
-    transform: scale(1.06) translateY(0);
-  }
-  to {
     opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes kb-score-tick {
-  0% {
-    transform: translateY(6px);
-    opacity: 0.45;
-  }
-  55% {
-    transform: translateY(-1px);
-    opacity: 1;
+    transform: translateY(-2px) scale(1.03);
   }
   100% {
-    transform: translateY(0);
     opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-@keyframes kb-msg-in {
-  from {
+@keyframes kb-confetti-fall {
+  0% {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, -18px, 0) rotate(0deg);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  12% {
+    opacity: 0.92;
+  }
+  82% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--kb-drift, 18px), 340px, 0) rotate(var(--kb-rot, 240deg));
   }
 }
 
-@keyframes kb-msg-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-    max-height: 160px;
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.95) translateX(-6px);
-    max-height: 0;
-    margin-top: 0;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-}
-
-@keyframes kb-modal-backdrop {
+@keyframes kb-victory-panel {
   from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes kb-modal-dialog {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(12px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -208,64 +245,84 @@
   }
 }
 
-@keyframes kb-feed-in {
+@keyframes kb-victory-panel-out {
   from {
-    opacity: 0;
-    transform: translateY(-6px);
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
   }
 }
 
-.animate-tab-panel {
-  animation: kb-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes kb-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
-.animate-ball-pop {
-  animation: kb-ball-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes kb-progress-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
-.animate-score-tick {
-  animation: kb-score-tick 340ms cubic-bezier(0.22, 1, 0.36, 1);
+.animate-trophy-enter {
+  animation: kb-trophy-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.animate-feed-in {
-  animation: kb-feed-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+.animate-victory-panel {
+  animation: kb-victory-panel 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.animate-msg-in {
-  animation: kb-msg-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.animate-victory-panel-out {
+  animation: kb-victory-panel-out 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-.animate-msg-out {
-  animation: kb-msg-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  overflow: hidden;
+.animate-fade-out {
+  animation: kb-fade-out 240ms ease-in forwards;
 }
 
-.animate-modal-backdrop {
-  animation: kb-modal-backdrop 180ms ease-out;
+.kb-victory-timer-bar {
+  transform-origin: left center;
+  animation: kb-progress-shrink 15000ms linear forwards;
 }
 
-.animate-modal-dialog {
-  animation: kb-modal-dialog 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.kb-confetti-piece {
+  animation-name: kb-confetti-fall;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-tab-panel,
-  .animate-ball-pop,
-  .animate-score-tick,
-  .animate-feed-in,
-  .animate-msg-in,
-  .animate-msg-out,
-  .animate-modal-backdrop,
-  .animate-modal-dialog {
+  .animate-reveal,
+  .animate-score-settle,
+  .animate-fade,
+  .kb-live-dot,
+  .kb-collapse,
+  .kb-chart-bar,
+  .kb-chart-line,
+  .animate-trophy-enter,
+  .animate-victory-panel,
+  .animate-victory-panel-out,
+  .animate-fade-out,
+  .kb-victory-timer-bar,
+  .kb-confetti-piece {
     animation: none !important;
+    transition: none !important;
+  }
+  .kb-confetti-piece {
+    display: none !important;
   }
 }
 
-/* Subtle scrollbar */
 .custom-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -276,12 +333,12 @@
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(139, 148, 164, 0.32);
+  background: rgba(108, 115, 111, 0.3);
   border-radius: 9999px;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 148, 164, 0.52);
+  background: rgba(108, 115, 111, 0.5);
 }
 
 .pb-safe {

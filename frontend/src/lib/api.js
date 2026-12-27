@@ -91,6 +91,10 @@ export const api = {
   getScoreboard: (matchId) => request(`/api/matches/${matchId}/scoreboard`),
   getBalls: (matchId, since = 0) => request(`/api/matches/${matchId}/balls?since=${since}`),
   getSummaries: (matchId) => request(`/api/matches/${matchId}/summary`),
+  getHistory: (matchId, limit = 50) =>
+    request(`/api/matches/${matchId}/history?limit=${limit}`),
+  getHistoryDetail: (matchId, cycle) =>
+    request(`/api/matches/${matchId}/history/${cycle}`),
 
   // Predictions & leaderboard
   submitPrediction: (matchId, payload, token) =>

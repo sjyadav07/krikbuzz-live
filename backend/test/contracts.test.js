@@ -177,6 +177,15 @@ describe('HTTP Contract, RBAC & Validation', () => {
       body: JSON.stringify({ question: 'a' })
     });
     assert.equal(askShort.status, 400);
+
+    const badHistoryCycle = await fetch(`${baseUrl}/api/matches/demo/history/abc`);
+    assert.equal(badHistoryCycle.status, 400);
+
+    const zeroHistoryCycle = await fetch(`${baseUrl}/api/matches/demo/history/0`);
+    assert.equal(zeroHistoryCycle.status, 400);
+
+    const badHistoryLimit = await fetch(`${baseUrl}/api/matches/demo/history?limit=999`);
+    assert.equal(badHistoryLimit.status, 400);
   });
 
   it('pub/sub falls back gracefully to in-memory fan-out when REDIS_URL is empty', async () => {

@@ -7,6 +7,7 @@ import {
   safeParseJsonObject
 } from './groqService.js';
 import { broadcastMatchEvent } from './wsHub.js';
+import { attachSummaryToHistory } from './matchHistoryService.js';
 
 // ---------------------------------------------------------------------------
 // 1. Ball-by-Ball Commentary (M6a — non-blocking, strictly grounded, fallback)
@@ -462,7 +463,7 @@ function normalizeThreeHighlights(candidate, fallback) {
   return cleaned;
 }
 
-export async function generateInningsSummary({ matchId, innings, inningsStats }) {
+export async function generateInningsSummary({ matchId, cycle, innings, inningsStats }) {
   if (!inningsStats) return null;
 
   const fallbackHighlights = buildFallbackInningsHighlights(inningsStats);
@@ -537,6 +538,11 @@ export async function generateInningsSummary({ matchId, innings, inningsStats })
     { matchId },
     { $push: { inningsSummaries: summary } }
   );
+
+  // Also persist onto archived MatchHistory record if this cycle already completed
+  if (cycle) {
+    attachSummaryToHistory(matchId, cycle, summary).catch(() => {});
+  }
 
   await broadcastMatchEvent(matchId, {
     type: 'innings_summary',

@@ -45,6 +45,9 @@ const {
   buildFallbackInningsHighlights
 } = await import('../src/services/aiService.js');
 
+const { parseOfficialOutcome } = await import('../src/services/matchHistoryService.js');
+const { MatchHistory } = await import('../src/models/index.js');
+
 const sampleTeams = {
   home: { name: 'India', shortName: 'IND', players: ['Rohit', 'Virat', 'SKY', 'Hardik'] },
   away: { name: 'Australia', shortName: 'AUS', players: ['Head', 'Marsh', 'Starc', 'Cummins'] }
@@ -256,5 +259,29 @@ describe('AI Fallback & Grounded Match Context', () => {
     const innStats = computeInningsStats(balls, 1, 5, sampleTeams.home, sampleTeams.away);
     const highlights = buildFallbackInningsHighlights(innStats);
     assert.equal(highlights.length, 3);
+  });
+});
+
+describe('Match History Persistence & Outcome Parsing', () => {
+  it('enforces unique { matchId, cycle } compound index on MatchHistory', () => {
+    const indexes = MatchHistory.schema.indexes();
+    const hasUnique = indexes.some(
+      ([fields, opts]) => fields.matchId === 1 && fields.cycle === 1 && opts?.unique === true
+    );
+    assert.equal(hasUnique, true);
+  });
+
+  it('parses official match results strictly without inventing winners', () => {
+    assert.deepEqual(parseOfficialOutcome('India won by 10 runs'), {
+      outcomeType: 'victory',
+      winner: 'India',
+      margin: 'Won by 10 runs',
+      result: 'India won by 10 runs'
+    });
+    assert.equal(parseOfficialOutcome('Australia won by 4 wickets').winner, 'Australia');
+    assert.equal(parseOfficialOutcome('Match tied!').outcomeType, 'tie');
+    assert.equal(parseOfficialOutcome('Match tied!').winner, null);
+    assert.equal(parseOfficialOutcome('Match drawn').outcomeType, 'draw');
+    assert.equal(parseOfficialOutcome('').outcomeType, 'no_result');
   });
 });

@@ -6,6 +6,7 @@ import {
   serializeBall
 } from './scoreboardEngine.js';
 import { broadcastMatchEvent } from './wsHub.js';
+import { archiveCompletedMatch } from './matchHistoryService.js';
 
 const DEFAULT_INTERVAL_MS = 2800; // Strictly <= 3s for M2 requirement
 
@@ -393,6 +394,17 @@ async function emitNextBallUnlocked(matchId) {
 
   // 3) Broadcast exact computed scoreboard
   const scoreboard = await safeBroadcastScoreboard(latestMatch, updatedCycleBalls);
+
+  // 3b) Archive completed match once into MatchHistory (idempotent, non-blocking)
+  if (inningsEnded && innings === 2) {
+    archiveCompletedMatch({
+      match: latestMatch,
+      scoreboard,
+      ballCount: updatedCycleBalls.length
+    }).catch((err) => {
+      console.warn('[simulator] Failed to archive completed match:', err.message);
+    });
+  }
 
   // 4) Fire non-blocking lifecycle hooks (Steps 3 & 4)
   if (hooks.onBall) {
