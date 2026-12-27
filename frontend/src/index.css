@@ -292,7 +292,7 @@
 
 .kb-victory-timer-bar {
   transform-origin: left center;
-  animation: kb-progress-shrink 15000ms linear forwards;
+  animation: kb-progress-shrink 18000ms linear forwards;
 }
 
 .kb-confetti-piece {

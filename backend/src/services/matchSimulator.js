@@ -9,6 +9,7 @@ import { broadcastMatchEvent } from './wsHub.js';
 import { archiveCompletedMatch } from './matchHistoryService.js';
 
 const DEFAULT_INTERVAL_MS = 2800; // Strictly <= 3s for M2 requirement
+const POST_MATCH_HOLD_MS = 18_000; // Hold completed result screen ~18s before auto-looping
 
 // Active loop timers per matchId
 const timers = new Map();
@@ -16,6 +17,8 @@ const timers = new Map();
 const writeLocks = new Map();
 // In-memory state cache for brief transition pauses (innings break / match complete)
 const pendingTransitions = new Map();
+// Timestamp until which automatic timer ticks hold on the completed result screen
+const completedHoldUntil = new Map();
 
 // Hooks populated by Step 3 (predictions scoring) & Step 4 (AI commentary / innings summary)
 const hooks = {
@@ -227,10 +230,18 @@ async function safeBroadcastScoreboard(match, cycleBalls) {
   return scoreboard;
 }
 
-async function emitNextBallUnlocked(matchId) {
+async function emitNextBallUnlocked(matchId, { fromTimer = false } = {}) {
   let match = await Match.findOne({ matchId });
   if (!match) {
     throw new AppError(`Match not found: ${matchId}`, 404, 'MATCH_NOT_FOUND');
+  }
+
+  // Respect 18-second post-match hold on automatic timer ticks so the Victory screen stays visible
+  if (fromTimer && match.status === 'completed') {
+    const holdUntil = completedHoldUntil.get(matchId) || 0;
+    if (Date.now() < holdUntil) {
+      return null;
+    }
   }
 
   // Handle seamless transition ticks after innings_break or completed
@@ -250,6 +261,7 @@ async function emitNextBallUnlocked(matchId) {
     );
   } else if (match.status === 'completed' || pending === 'loop_reset') {
     pendingTransitions.delete(matchId);
+    completedHoldUntil.delete(matchId);
     match = await Match.findOneAndUpdate(
       { matchId },
       {
@@ -364,6 +376,7 @@ async function emitNextBallUnlocked(matchId) {
       { returnDocument: 'after' }
     );
     pendingTransitions.set(matchId, 'loop_reset');
+    completedHoldUntil.set(matchId, Date.now() + POST_MATCH_HOLD_MS);
   } else if (latestMatch.status !== 'live') {
     latestMatch = await Match.findOneAndUpdate(
       { matchId },
@@ -451,8 +464,8 @@ async function emitNextBallUnlocked(matchId) {
   };
 }
 
-export function emitSingleBall(matchId) {
-  return withMatchLock(matchId, () => emitNextBallUnlocked(matchId));
+export function emitSingleBall(matchId, options = {}) {
+  return withMatchLock(matchId, () => emitNextBallUnlocked(matchId, options));
 }
 
 export function startSimulatorLoop(matchId, intervalMs) {
@@ -464,7 +477,7 @@ export function startSimulatorLoop(matchId, intervalMs) {
   );
 
   const timer = setInterval(() => {
-    emitSingleBall(matchId).catch((err) => {
+    emitSingleBall(matchId, { fromTimer: true }).catch((err) => {
       console.error(`[simulator] Error emitting ball for "${matchId}":`, err.message);
     });
   }, safeInterval);
@@ -543,6 +556,7 @@ export function resetMatchSimulator(matchId, { hardReset = false } = {}) {
     }
 
     pendingTransitions.delete(matchId);
+    completedHoldUntil.delete(matchId);
 
     let updated;
     if (hardReset) {

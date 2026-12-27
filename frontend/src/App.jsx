@@ -71,6 +71,7 @@ export default function App() {
   const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0);
   // Persist dismissed cycle IDs so the popup never repeats for the same completed match (even on reload)
   const [victoryOpen, setVictoryOpen] = useState(false);
+  const [victorySnapshot, setVictorySnapshot] = useState(null);
   const dismissedVictoryCycleRef = useRef((() => {
     try {
       const saved = localStorage.getItem(`krikbuzz_seen_victory_cycle_${matchId}`);
@@ -113,10 +114,11 @@ export default function App() {
 
   const pushToast = useCallback((toast) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const durationMs = toast.type === 'wicket' ? 8_000 : 6_000;
     setToasts((prev) => [{ id, ...toast }, ...prev].slice(0, 3));
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4_500);
+    }, durationMs);
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -343,23 +345,23 @@ export default function App() {
     onEvent: handleWsEvent
   });
 
-  // Automatically open victory experience once per completed match cycle
+  // Automatically open victory experience once per completed match cycle.
+  // Snapshots the completed scoreboard so the popup stays visible for the full 18s even if
+  // an admin manually starts the next cycle before the user closes it.
   useEffect(() => {
     const cycle = scoreboard?.cycle ?? 1;
     if (scoreboard?.status === 'completed') {
-      // Trigger fresh fetch of MatchHistory when a match finishes
+      setVictorySnapshot(scoreboard);
       const t = setTimeout(() => setHistoryRefreshSignal((n) => n + 1), 600);
       if (dismissedVictoryCycleRef.current !== cycle) {
         setVictoryOpen(true);
       }
       return () => clearTimeout(t);
-    } else {
-      setVictoryOpen(false);
     }
-  }, [scoreboard?.status, scoreboard?.cycle]);
+  }, [scoreboard]);
 
   const handleCloseVictory = useCallback(() => {
-    const cycle = scoreboard?.cycle ?? 1;
+    const cycle = victorySnapshot?.cycle ?? scoreboard?.cycle ?? 1;
     dismissedVictoryCycleRef.current = cycle;
     try {
       localStorage.setItem(`krikbuzz_seen_victory_cycle_${matchId}`, String(cycle));
@@ -367,7 +369,7 @@ export default function App() {
       // ignore storage errors
     }
     setVictoryOpen(false);
-  }, [matchId, scoreboard?.cycle]);
+  }, [matchId, victorySnapshot?.cycle, scoreboard?.cycle]);
 
   const handleAuthSuccess = ({ token: newToken, user: newUser }) => {
     setToken(newToken);
@@ -481,7 +483,10 @@ export default function App() {
       {/* Persistent Official Result Strip once match ends (data stays accessible) */}
       <MatchResultStrip
         scoreboard={scoreboard}
-        onReopenVictory={() => setVictoryOpen(true)}
+        onReopenVictory={() => {
+          setVictorySnapshot(scoreboard);
+          setVictoryOpen(true);
+        }}
       />
 
       {/* 3. Full-Width Editorial Sub-Navigation Strip (Desktop) */}
@@ -530,8 +535,8 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Mobile quick pill switcher for Overs & History */}
-      {(activeTab === 'matchday' || activeTab === 'scorecard' || activeTab === 'overs' || activeTab === 'history') && (
+      {/* Mobile quick pill switcher for Overs, History & Admin */}
+      {(activeTab === 'matchday' || activeTab === 'scorecard' || activeTab === 'overs' || activeTab === 'history' || activeTab === 'admin') && (
         <div
           className="flex items-center gap-2 overflow-x-auto border-b px-4 py-2 md:hidden"
           style={{ backgroundColor: 'var(--kb-paper)', borderColor: 'var(--kb-rule)' }}
@@ -540,7 +545,8 @@ export default function App() {
             { id: 'matchday', label: 'Commentary' },
             { id: 'scorecard', label: 'Scorecard' },
             { id: 'overs', label: 'Overs' },
-            { id: 'history', label: 'History' }
+            { id: 'history', label: 'History' },
+            ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : [])
           ].map((pill) => {
             const active = activeTab === pill.id;
             return (
@@ -720,7 +726,7 @@ export default function App() {
       />
 
       <VictoryModal
-        scoreboard={scoreboard}
+        scoreboard={victorySnapshot || scoreboard}
         summaries={summaries}
         isOpen={victoryOpen}
         onClose={handleCloseVictory}

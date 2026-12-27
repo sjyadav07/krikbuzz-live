@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, CheckCircle2, Equal, FileText, MinusCircle, Trophy, X } from 'lucide-react';
 
-const AUTO_DISMISS_MS = 15_000;
+const AUTO_DISMISS_MS = 18_000;
 const EXIT_ANIMATION_MS = 240;
 
 // Subtle deterministic ribbon set (gold, emerald, warm ivory) — short & tasteful
@@ -132,7 +132,7 @@ export function VictoryModal({ scoreboard, summaries, isOpen, onClose, onViewSco
     return () => document.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
 
-  if (!rendered || !scoreboard || scoreboard.status !== 'completed') return null;
+  if (!rendered || !scoreboard) return null;
 
   const inn1 = scoreboard.innings?.[0] || null;
   const inn2 = scoreboard.innings?.[1] || null;

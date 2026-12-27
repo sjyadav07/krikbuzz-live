@@ -185,7 +185,7 @@ export function CrowdChat({
                     onClick={() => handleDelete(msg.id)}
                     aria-label="Delete message"
                     title={isMine ? 'Delete your message' : 'Delete message (Admin)'}
-                    className="mt-0.5 shrink-0 rounded p-1 opacity-60 transition-opacity hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                    className="mt-0.5 shrink-0 rounded p-1 opacity-80 transition-colors hover:opacity-100"
                     style={{ color: 'var(--kb-out)' }}
                   >
                     {deletingId === msg.id ? (

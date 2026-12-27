@@ -150,6 +150,24 @@ export function TopNav({
             {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
 
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              aria-label="Open Admin Controls"
+              title="Open Admin Simulator Controls"
+              className="inline-flex h-7 items-center gap-1 rounded border px-2 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150 hover:bg-white/10"
+              style={{
+                borderColor: 'rgba(224, 166, 66, 0.5)',
+                backgroundColor: 'rgba(224, 166, 66, 0.14)',
+                color: '#f6d28b'
+              }}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              <span className="hidden sm:inline">Admin</span>
+            </button>
+          )}
+
           {user ? (
             <div className="relative" ref={menuRef}>
               <button
